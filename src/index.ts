@@ -20,6 +20,9 @@ export interface EventStreamOptions {
   /** How often to send a keep-alive comment. In milleseconds. */
   keepAliveInterval?: number,
 
+  /** Optional custom last event ID. Overrides the `Last-Event-Id` request header. */
+  lastEventId?: string,
+
   fetch (lastEventId: string): Promise<ServerSentEvent[]>,
   stream (context: StreamContext): UnsubscribeFn,
 
@@ -42,8 +45,10 @@ export async function streamEvents (req: IncomingMessage, res: ServerResponse, o
     }
   }
 
-  const initiallyFetchedEvents = req.headers['last-event-id']
-    ? await fetch(req.headers['last-event-id'] as string)
+  const lastEventId = options.lastEventId || (req.headers['last-event-id'] as string)
+
+  const initiallyFetchedEvents = lastEventId
+    ? await fetch(lastEventId)
     : []
 
   const autoCloseFast = Boolean(req.headers.accept && !req.headers.accept.match(/\btext\/event-stream\b/))
